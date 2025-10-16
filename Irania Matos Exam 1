@@ -1,0 +1,207 @@
+#Irania Matos 
+#Exam 1 
+
+# Question 1: 
+
+#difference in means: 
+# x1 − x2 = 1.987048−1.704870 = 0.282178.
+
+#standard error: 
+# SE:0.005519
+
+#t-stat
+# t= ((x1-x2) -(u1-u2))/SE
+# 0.005519/ 0.282178 = 51.13.
+
+#p-value the hypothesis test and a confidence interval.
+# t= 51.13 very large sample sizes, the degrees of freedom are also very large. 
+#which means the p-value will approaching 0. 
+
+#Confidence Interval: (0.271361,0.292995)
+
+#null hypothesis & Alternative:
+#The null hyposthesis is H0: u(no col)- u(col)= 0( There is no difference in the average "DOWN" 
+#score between individuals with and without a college degree)
+
+#H1: u(no col)- u(col) ≠ 0( There is a difference in the average "DOWN" score between individuals 
+#with and without a college degree)
+
+
+#Paragraph : 
+# The calculated t-statistic is approximately 51.13. This is a large value, 
+#and the corresponding p-value is extremely small. 
+#The p-value represents the probability of observing a difference in sample means as extreme as 0.282178, 
+#assuming the null hypothesis is true. Since this probability is so low, we reject the null hypothesis.
+#I reject H0 and conclude that those without a college degree report higher (worse) DOWN scores by about 0.28 points on a 1–4 scale.
+
+# Question 2 
+
+#Test 1 
+#Question: Is there a significant difference in the proportion of n_34 
+#responses between non-college-educated men and non-college-educated women?
+
+#H0: The proportion of n_34 responses is the same for men and women without a college degree.
+#Ha: The proportion of n_34 responses is different for men and women without a college degree.
+
+#SP(Male)p1: 0.2464
+#SP(Female)p2: 0.2664
+#p1-p2= -0.02
+#Pooled proportion: 0.2587
+#SE=0.0042
+#z-stat= -4.76
+#p-value: With a Z-stat of -4.76, the p-value is extremely small, approaching 0.
+#95% Confidence Interval difference: (-0.0282,-0.0118)
+
+# Explain 
+
+#With a tiny p-value and a confidence interval that does not include zero, we reject the null hypothesis. 
+#There is a statistically significant difference in the proportion of n_34 responses between non-college-educated men and women. 
+#The confidence interval suggests that the true proportion of women without a college degree who respond n_34 is
+#between 1.18% and 2.82% higher than for men without a college degree.
+
+# Test 2: Male vs. Female (colldeg)
+
+#Question: Is there a significant difference in the proportion of n_34 
+#responses between college-educated men and college-educated women?
+
+#H0: The proportion of n_34 responses is the same for men and women with a college degree.
+#Ha: The proportion of n_34 responses is different for men and women with a college degree
+
+#SP(Male)p1: 0.1425
+#SP(Female)p2: 0.1591
+#p1-p2= -0.0166
+#Pooled proportion: 0.1525
+#SE=0.0019
+#z-stat= -8.74
+#p-value:effectively 0.
+#95% Confidence Interval difference:(-0.0203, -0.0129)
+
+#Explain: With an extremely low p-value and a confidence interval that excludes zero, 
+#we reject the null hypothesis. For college-educated individuals, the proportion of n_34 responses is 
+#significantly different between men and women. The confidence interval suggests that the true proportion 
+#for women is between 1.29% and 2.03% higher than for men.
+
+#Question 3 
+
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+library(forcats)
+library(viridis)
+setwd("/Users/irania/Downloads")
+load("d_HHP2020_24.RData")
+
+prime_age_laborforce_data <- d_HHP2020_24 %>% filter(!is.na(work_kind) &
+                                                       Age >= 25 & Age <= 55)
+summary(prime_age_laborforce_data)
+
+names(prime_age_laborforce_data)
+unique(prime_age_laborforce_data$Education)
+unique(prime_age_laborforce_data$Gender)[1:10]
+summary(prime_age_laborforce_data$DOWN)
+summary(prime_age_laborforce_data$income_midpoint)
+
+
+
+d <- prime_age_laborforce_data %>%
+  mutate(
+    # education → 2 buckets using your exact levels
+    # levels you showed: lt hs, some hs, high school, some college, assoc deg, college grad, adv degree
+    educ_recode = fct_recode(Education,
+                             "not 4yr degree" = "lt hs",
+                             "not 4yr degree" = "some hs",
+                             "not 4yr degree" = "high school",
+                             "not 4yr degree" = "some college",
+                             "not 4yr degree" = "assoc deg",
+                             "4yr or more"   = "college grad",
+                             "4yr or more"   = "adv degree"
+    ),
+    
+    # gender → 3 buckets based on your levels (male, female, trans, other)
+    gender3 = case_when(
+      Gender == "male"   ~ "male",
+      Gender == "female" ~ "female",
+      Gender %in% c("trans","other") ~ "tran/o",
+      TRUE ~ NA_character_
+    ),
+    
+    # DOWN → numeric 1..4 already; make 3–4 flag
+    DOWN_num = as.numeric(DOWN),
+    down34   = as.integer(DOWN_num %in% c(3,4))
+  ) %>%
+  # keep rows with needed fields
+  filter(!is.na(educ_recode), !is.na(gender3), !is.na(DOWN_num), !is.na(Age))
+
+#Graph 1: 
+ggplot(d, aes(Age, down34, color = educ_recode, fill = educ_recode)) +
+  geom_smooth(method = "glm", method.args = list(family = "binomial"), se = TRUE) +
+  scale_color_viridis_d(option = "cividis", end = 0.85) +
+  scale_fill_viridis_d(option = "cividis", end = 0.85) +
+  labs(title = "P(DOWN {3,4}) between ages 25 to 55 and Education",
+       x = "Age", y = "Estimated probability", color = "Education", fill = "Education") +
+  theme_minimal(base_size = 12)
+
+#Explain: 
+#Among ages 25–55, respondents without a 4-year degree show a higher estimated probability 
+#of DOWN(3–4)(‘more than half’or ‘nearly every’) than those with a 4-year degree at most ages, indicating an education gradient 
+#in distress. The gap appears to have signaficant gap for people that at 25 with a degree vs no degree.
+#However,by the age of 55 teh gap is less, showing that by a higher age education might not be a factor
+#to their feeling down. 
+
+#Graph 2: 
+
+d <- d %>% mutate(DOWN_num = as.numeric(DOWN))
+d <- d %>%
+  mutate(down12 = as.integer(DOWN_num %in% c(1, 2)))  # 1 if "never" or "several days"
+
+d_income <- d %>%
+  filter(!is.na(income_midpoint)) %>%
+  mutate(income_decile = dplyr::ntile(income_midpoint, 10)) %>%
+  group_by(income_decile, gender3) %>%
+  summarise(
+    p_down12 = mean(down12, na.rm = TRUE),   # share in {1,2}
+    n        = n(),
+    .groups  = "drop"
+  )
+
+
+ggplot(d_income, aes(x = income_decile, y = p_down12, color = gender3)) +
+  geom_line(size = 1.1) +
+  geom_point() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
+  scale_x_continuous(breaks = 1:10) +
+  scale_color_viridis_d(option = "cividis", end = 0.8) +
+  labs(
+    title = "Income Gradient in P(DOWN ∈ {1,2}), by Gender",
+    x = "Income decile (within sample)",
+    y = "P(DOWN ∈ {1,2})",
+    color = "Gender"
+  ) +
+  theme_minimal(base_size = 12)
+
+#Figure plots the share of respondents reporting DOWN {1,2} (“never” or “several days”) 
+#across income deciles, by gender. The lines slope upward for all three groups, indicating 
+#that higher income is associated with a greater probability of better mood responses( Not surprised) 
+#At comparable income ranks, the male line sits slightly above the female line, 
+#implying males are more likely to be in {1,2} than females but not much odf a difference. 
+#Hoewvwe, The tran/o group starts much lower but rises sharply with income, 
+#narrowing the gap at the top deciles. 
+#This create a quedtion to why are trans,lower than female and male? Could there be other factors 
+#causing this difference?
+
+#Question 4: 
+#Subgroup: Prime-age workers: ages 25–55, currently working (exclude “not working”).
+#because it focuses on comparable labor-force respondents.
+
+
+#Question 5: 
+#H0: The income effect is zero.
+#Ha: The income effect is less than zero.
+
+#Question 6: 
+
+install.packages("lmtest")    
+install.packages("sandwich")  
+
+library(lmtest)
+library(sandwich)
